@@ -28,6 +28,7 @@ import java.io.File
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.graphics.createBitmap
+import kotlin.math.min
 
 class BookActivity : AppCompatActivity() {
     private lateinit var dirUrl: Uri
@@ -345,11 +346,7 @@ class BookActivity : AppCompatActivity() {
         }
 
         btnShiftHalf.setOnClickListener {
-            ensureSave()
-            val newPageInfoState = pageInfoState.copy(shift = !pageInfoState.shift)
-            ensureNextHalfPage(newPageInfoState)
-            updatePageInfo(newPageInfoState)
-            updateUI()
+            toggleShiftHalf()
         }
 
         btnGrid.setOnClickListener {
@@ -395,6 +392,22 @@ class BookActivity : AppCompatActivity() {
         handler.post {
             canvasSupernote.applyRawDrawingSettings()
         }
+    }
+
+    private fun toggleShiftHalf() {
+        ensureSave()
+        val newPageInfoState = if (pageInfoState.shift) {
+            // 解除した時は次のページに（あれば）行く
+            val newidx = min(pageInfoState.idx + 1, pageNum - 1)
+            pageInfoState.copy(shift = false, idx = newidx)
+        } else {
+            // シフト半ページする
+            val piCand = pageInfoState.copy(shift = true)
+            ensureNextHalfPage(piCand)
+            piCand
+        }
+        updatePageInfo(newPageInfoState)
+        updateUI()
     }
 
     private fun ensureNextHalfPage(newPageInfoState: PageInfo) {
