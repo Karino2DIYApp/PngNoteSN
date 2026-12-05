@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.graphics.createBitmap
 
 class BookActivity : AppCompatActivity() {
     private lateinit var dirUrl: Uri
@@ -221,11 +222,7 @@ class BookActivity : AppCompatActivity() {
 
     private fun addNewPageAndGo() {
         ensureSave()
-        if (emptyBmp == null) {
-            emptyBmp = Bitmap.createBitmap(canvasSupernote.width, canvasSupernote.height, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(Color.WHITE)
-            }
-        }
+        ensureEmptyBmp()
 
         _book = book.addPage()
         val newPageIdx = pageNum - 1
@@ -235,6 +232,15 @@ class BookActivity : AppCompatActivity() {
             saveBitmapAsPageInMain(newPageIdx, false, ebmp)
         }
         updateUI()
+    }
+
+    private fun ensureEmptyBmp() : Bitmap {
+        if (emptyBmp == null) {
+            emptyBmp = createBitmap(canvasSupernote.width, canvasSupernote.height).apply {
+                eraseColor(Color.WHITE)
+            }
+        }
+        return emptyBmp!!
     }
 
     private fun gotoFirstPage() {
@@ -340,7 +346,9 @@ class BookActivity : AppCompatActivity() {
 
         btnShiftHalf.setOnClickListener {
             ensureSave()
-            updatePageInfo(pageInfoState.copy(shift = !pageInfoState.shift))
+            val newPageInfoState = pageInfoState.copy(shift = !pageInfoState.shift)
+            ensureNextHalfPage(newPageInfoState)
+            updatePageInfo(newPageInfoState)
             updateUI()
         }
 
@@ -387,6 +395,20 @@ class BookActivity : AppCompatActivity() {
         handler.post {
             canvasSupernote.applyRawDrawingSettings()
         }
+    }
+
+    private fun ensureNextHalfPage(newPageInfoState: PageInfo) {
+        if(!newPageInfoState.shift)
+            return
+        // 現在のページが最終ページの場合はページを一つ足して次半分のページがあるようにする
+        if (newPageInfoState.idx+1 == pageNum) {
+            _book = book.addPage()
+            ensureEmptyBmp().let { ebmp ->
+                saveBitmapAsPageInMain(newPageInfoState.idx+1, false, ebmp)
+            }
+
+        }
+
     }
 
     private fun updateUI() {
